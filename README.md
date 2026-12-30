@@ -13,7 +13,7 @@ I wanted the dive missions, but the open sea made my heart race. So this mod tak
 - **Clear water.** You see far and bright while diving. It fades in, no sudden change.
 - **No animals near you.** Sharks, fish and everything else within 140 m are moved 400 m away, also while you are still on the boat.
 - **A way out.** Press `B` and you are back on your boat. With no boat near, you go up to the surface.
-- **A menu** with everything in one place: `Ctrl` + `M`, mouse or arrow keys. Each option says what it does.
+- **A menu** with everything in one place: `Ctrl` + `M`, mouse or arrow keys. Each option says what it does. English or Portuguese, with a switch at the top.
 - **On and off** whenever you like. Off means the game's own sea, untouched.
 
 ## Before a sea mission, read this
@@ -77,7 +77,7 @@ Eu queria fazer as missões de mergulho, mas o mar aberto me deixava com o cora�
 - **Água limpa:** dá pra enxergar longe, e ela clareia aos poucos, sem susto.
 - **Nenhum bicho perto:** tubarão, peixe e o resto, num raio de 140 m, vão pra 400 m dali. Vale até com você ainda no barco.
 - **Uma saída:** `B` te põe de volta no barco. Sem barco por perto, você sobe pra superfície.
-- **`Ctrl` + `M`** abre o menu, com mouse ou setas. Cada opção explica o que faz.
+- **`Ctrl` + `M`** abre o menu, com mouse ou setas. Cada opção explica o que faz. Ele vem em inglês: pra mudar, clique em **PT** no alto do menu.
 - **`Ctrl` + `N`** liga e desliga em qualquer lugar. **`N`**, dentro d'água, troca a água: aquário, clara ou normal.
 
 **Instalar:** precisa do [ViceHook](https://github.com/0x000NULL/vicehook) 0.16.0 ou mais novo. Coloque `CalmSea.asi` e `CalmSea.ini` na pasta `mods`, do lado do `ViceHook.dll`, e abra o jogo (ou aperte `Home` se já estiver aberto). Pra remover, apague os dois. Ele não grava nada no save.
