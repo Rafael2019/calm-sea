@@ -102,68 +102,75 @@ static void onKey(DWORD k, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) {
 static void chip(const char* s, float a) { const float sz = 0.017f, w = (vhWidth ? vhWidth(s, sz) : 0.25f) + 0.022f; const auto al = [&](uint32_t c, float k) { return c << 8 | (uint32_t)(255 * k * a); }; vhRect(0.5f - w / 2, 0.925f, w, 0.036f, al(0x0B0B10, 0.7f)); vhText(s, 0.5f, 0.933f, sz, al(0xFFFFFF, 0.95f), 1); }
 // ---- menu: vidro azul, mouse ou setas. Medidas em fracao da altura da tela; a largura e corrigida pelo formato dela.
 static float g_ar = 16.f / 9; static int g_sel = 0;
-static float X(float v) { return v / g_ar; }
+static float g_s = 1, g_ox = 0, g_oy = 0;  // tamanho e canto do menu na tela
+static float X(float v) { return (g_ox + v * g_s) / g_ar; }
+static float Y(float v) { return g_oy + v * g_s; }
+static void text(const char* s, float x, float y, float size, uint32_t c, int align) { vhText(s, X(x), Y(y), size * g_s, c, align); }
 static uint32_t mix(uint32_t c, float a) { return c << 8 | (uint32_t)(255 * std::clamp(a, 0.f, 1.f)); }
 static void box(float x, float y, float w, float h, float rad, uint32_t c) {  // retangulo de canto redondo
-    if (!vhPoly) { vhRect(X(x), y, X(w), h, c); return; }
+    if (!vhPoly) { vhRect(X(x), Y(y), w * g_s / g_ar, h * g_s, c); return; }
     float q[56]; int n = 0; rad = std::min(rad, std::min(w, h) / 2); const float cx[4] = {x + w - rad, x + w - rad, x + rad, x + rad}, cy[4] = {y + rad, y + h - rad, y + h - rad, y + rad};
-    for (int k = 0; k < 4; k++) for (int i = 0; i < 7; i++) { const float t = (k - 1 + i / 6.f) * 1.5707963f; q[n++] = X(cx[k] + cosf(t) * rad); q[n++] = cy[k] + sinf(t) * rad; }
+    for (int k = 0; k < 4; k++) for (int i = 0; i < 7; i++) { const float t = (k - 1 + i / 6.f) * 1.5707963f; q[n++] = X(cx[k] + cosf(t) * rad); q[n++] = Y(cy[k] + sinf(t) * rad); }
     vhPoly(q, n / 2, c);
 }
-static void shape(float x, float y, float s, std::initializer_list<float> p, uint32_t c) { if (!vhPoly) return; float q[64]; int n = 0; for (float v : p) { q[n] = n % 2 ? y + v * s : X(x + v * s); n++; } vhPoly(q, n / 2, c); }
+static void shape(float x, float y, float s, std::initializer_list<float> p, uint32_t c) { if (!vhPoly) return; float q[64]; int n = 0; for (float v : p) { q[n] = n % 2 ? Y(y + v * s) : X(x + v * s); n++; } vhPoly(q, n / 2, c); }
 static void logo(float x, float y, float r, float a) {  // meio mar escuro com a barbatana, meio mar claro com as bolhas
-    float q[44]; int n = 0; for (int side = 0; side < 2; side++) { n = 0; for (int i = 0; i <= 20; i++) { const float t = (side ? -1 : 1) * 1.5707963f + i / 20.f * 3.1415927f; q[n++] = X(x + cosf(t) * r); q[n++] = y + sinf(t) * r; } if (vhPoly) vhPoly(q, n / 2, mix(side ? 0x5FE3EA : 0x04202E, a)); }
+    float q[44]; int n = 0; for (int side = 0; side < 2; side++) { n = 0; for (int i = 0; i <= 20; i++) { const float t = (side ? -1 : 1) * 1.5707963f + i / 20.f * 3.1415927f; q[n++] = X(x + cosf(t) * r); q[n++] = Y(y + sinf(t) * r); } if (vhPoly) vhPoly(q, n / 2, mix(side ? 0x5FE3EA : 0x04202E, a)); }
     shape(x, y, r, {-0.84f, 0.32f, -0.70f, 0.02f, -0.54f, -0.22f, -0.36f, -0.38f, -0.10f, -0.46f, -0.22f, -0.28f, -0.28f, -0.08f, -0.26f, 0.12f, -0.16f, 0.32f}, mix(0xFFFFFF, a));
     box(x - 0.78f * r, y + 0.44f * r, 0.72f * r, 0.10f * r, 1, mix(0x5FE3EA, a)); box(x + 0.20f * r, y + 0.10f * r, 0.36f * r, 0.36f * r, 1, mix(0xFFFFFF, a)); box(x + 0.42f * r, y - 0.32f * r, 0.24f * r, 0.24f * r, 1, mix(0xFFFFFF, a)); box(x + 0.18f * r, y - 0.60f * r, 0.16f * r, 0.16f * r, 1, mix(0xFFFFFF, a));
-    vhRect(X(x - 0.03f * r), y - r, X(0.06f * r), 2 * r, mix(0xFFFFFF, a));
+    vhRect(X(x - 0.03f * r), Y(y - r), 0.06f * r * g_s / g_ar, 2 * r * g_s, mix(0xFFFFFF, a));
 }
 struct Row { const char *name, *value, *help; int sw; };  // sw: 0 ou 1 e chave, -1 e escolha, -2 e botao
 static void save(const char* k, int v) { char b[12]; snprintf(b, sizeof b, "%d", v); WritePrivateProfileStringA("calmsea", k, b, g_ini); }
 static int lightStep() { return !g_light ? 0 : g_light < 110 ? 1 : 2; }
 static int menu(int press, float a) {  // desenha e devolve 1 quando pediu o barco
-    static const char* const water[3] = {T("normal", "normal"), T("clara", "clear"), T("aquário", "aquarium")}; static const char* const lamp[3] = {T("desligada", "off"), T("suave", "soft"), T("forte", "strong")};
+    const char* const water[3] = {T("normal", "normal"), T("clara", "clear"), T("aquário", "aquarium")}; const char* const lamp[3] = {T("desligada", "off"), T("suave", "soft"), T("forte", "strong")};
     const Row row[] = {
         {T("Mod ligado", "Mod on"), "", T("Liga ou desliga tudo de uma vez.|Desligado, o mar fica como o jogo fez.", "Turns everything on or off at once.|Off, the sea is just as the game made it."), g_on},
         {T("Limpar criaturas", "Clear creatures"), "", T("Tubarões, peixes e outros bichos perto de você|vão pra longe. Vale até em cima do barco.", "Sharks, fish and other animals near you|are sent far away. Also while on the boat."), g_away},
         {T("Criaturas de missão", "Mission creatures"), g_mission ? T("saem também", "cleared too") : T("ficam", "stay"), T("A missão precisa de um peixe ou tubarão?|Escolha \"ficam\", senão ela pode travar.", "Does the mission need a fish or a shark?|Pick \"stay\", or it may get stuck."), -1},
         {T("Água", "Water"), water[g_mode], T("Clara: dá pra enxergar mais longe.|Aquário: a mais limpa de todas.", "Clear: you can see further.|Aquarium: the clearest of all."), -1},
         {T("Luz em volta de você", "Light around you"), lamp[lightStep()], T("Uma luz que acompanha você no fundo escuro.|Se a tela piscar, deixe desligada.", "A light that follows you in the dark.|If the screen flickers, keep it off."), -1},
-        {T("Voltar pro barco", "Back to the boat"), "", T("Tira você da água na hora.|Sem barco perto, você sobe pra superfície.", "Takes you out of the water at once.|With no boat near, you go up to the surface."), -2}};
-    const int n = sizeof row / sizeof *row; const float w = 0.46f, x = 0.055f, rh = 0.047f, head = 0.112f, help = 0.088f, foot = 0.036f, h = head + n * rh + help + foot, y = 0.5f - h / 2, pad = 0.022f;
+        {T("Voltar pro barco", "Back to the boat"), "", T("Tira você da água na hora.|Sem barco perto, você sobe pra superfície.", "Takes you out of the water at once.|With no boat near, you go up to the surface."), -2},
+        {"", "", T("Idioma do mod: inglês ou português.", "Language of the mod: English or Portuguese."), -3}};
+    const int all = sizeof row / sizeof *row, n = all - 1;  // a ultima e o idioma, que fica no alto
+    const float w = 0.46f, x = 0, rh = 0.047f, head = 0.112f, help = 0.088f, foot = 0.036f, h = head + n * rh + help + foot, y = 0, pad = 0.022f, lx = w - pad - 0.088f, ly = 0.030f; g_s = 0.80f; g_ox = 0.030f; g_oy = 0.040f;
     static float mx = -1, my = -1; static bool held = true; Mouse m{sizeof m}; const bool has = vhMouse && vhMouse(&m); const bool moved = has && (fabsf(m.x - mx) > 0.0005f || fabsf(m.y - my) > 0.0005f); if (has) mx = m.x, my = m.y;
-    const int over = has && m.x >= X(x) && m.x <= X(x + w) && m.y >= y + head && m.y < y + head + n * rh ? (int)((m.y - y - head) / rh) : -1; if (moved && over >= 0) g_sel = over;
+    const float ux = (m.x * g_ar - g_ox) / g_s, uy = (m.y - g_oy) / g_s; const int over = !has ? -1 : ux >= x && ux <= x + w && uy >= y + head && uy < y + head + n * rh ? (int)((uy - y - head) / rh) : ux >= lx - 0.01f && ux <= lx + 0.098f && uy >= ly - 0.01f && uy <= ly + 0.044f ? n : -1; if (moved && over >= 0) g_sel = over;
     const bool down = has && (m.buttons & 1); int step = 0; if (down && !held && over >= 0) g_sel = over, step = 1; held = down;
-    if (press == 10) g_sel = (g_sel + n - 1) % n; if (press == 11) g_sel = (g_sel + 1) % n; if (press == 12 && row[g_sel].sw != -2) step = -1; if (press == 13) step = 1;
+    if (press == 10) g_sel = (g_sel + all - 1) % all; if (press == 11) g_sel = (g_sel + 1) % all; if (press == 12 && row[g_sel].sw != -2) step = -1; if (press == 13) step = 1;
     // vidro: desfoque quando o ViceHook tem, azul transparente e um brilho no alto
-    if (vhBlur) vhBlur(X(x + 0.004f), y + 0.004f, X(w - 0.008f), h - 0.008f, 0.014f * a, 0);
+    if (vhBlur) vhBlur(X(x + 0.004f), Y(y + 0.004f), (w - 0.008f) * g_s / g_ar, (h - 0.008f) * g_s, 0.014f * a, 0);
     box(x - 0.0016f, y - 0.0016f, w + 0.0032f, h + 0.0032f, 0.0196f, mix(0xBFF6FF, 0.34f * a)); box(x, y, w, h, 0.018f, mix(0x064C86, (vhBlur ? 0.58f : 0.74f) * a)); for (int i = 1; i <= 8; i++) box(x + 0.004f, y + 0.004f, w - 0.008f, head * i / 8, 0.015f, mix(0x9FEFFF, 0.026f * a));
-    logo(x + pad + 0.030f, y + head / 2, 0.030f, a); vhText("Calm Sea", X(x + pad + 0.076f), y + 0.027f, 0.034f, mix(0xFFFFFF, a), 0); vhText(T("mergulhe sem medo", "dive without the fear"), X(x + pad + 0.077f), y + 0.067f, 0.0165f, mix(0xA9ECF5, a), 0);
+    logo(x + pad + 0.030f, y + head / 2, 0.030f, a); text("Calm Sea", x + pad + 0.076f, y + 0.027f, 0.034f, mix(0xFFFFFF, a), 0); text(T("mergulhe sem medo", "dive without the fear"), x + pad + 0.077f, y + 0.067f, 0.0165f, mix(0xA9ECF5, a), 0);
+    if (g_sel == n) box(lx - 0.0035f, ly - 0.0035f, 0.095f, 0.041f, 1, mix(0x5FE3EA, 0.55f * a));  // chave EN / PT
+    box(lx, ly, 0.088f, 0.034f, 1, mix(0x02141F, 0.72f * a)); box(g_pt ? lx + 0.045f : lx + 0.003f, ly + 0.003f, 0.040f, 0.028f, 1, mix(0x35D6C8, a)); text("EN", lx + 0.0235f, ly + 0.0075f, 0.0165f, mix(g_pt ? 0xA9ECF5 : 0x02222E, a), 1); text("PT", lx + 0.0650f, ly + 0.0075f, 0.0165f, mix(g_pt ? 0x02222E : 0xA9ECF5, a), 1);
     for (int i = 0; i < n; i++) {
         const float ry = y + head + i * rh, mid = ry + rh / 2, dim = i && !g_on ? 0.45f : 1.f; const bool on = i == g_sel; if (on) box(x + 0.010f, ry + 0.002f, w - 0.020f, rh - 0.004f, 0.010f, mix(0x5FE3EA, 0.24f * a));
-        vhText(row[i].name, X(x + pad), mid - 0.0125f, 0.0205f, mix(0xFFFFFF, a * dim), 0); const float rx = x + w - pad;
+        text(row[i].name, x + pad, mid - 0.0125f, 0.0205f, mix(0xFFFFFF, a * dim), 0); const float rx = x + w - pad;
         if (row[i].sw >= 0) { box(rx - 0.042f, mid - 0.0115f, 0.042f, 0.023f, 1, mix(row[i].sw ? 0x35D6C8 : 0x02141F, (row[i].sw ? 1.f : 0.6f) * a * dim)); box(row[i].sw ? rx - 0.0205f : rx - 0.0400f, mid - 0.0093f, 0.0186f, 0.0186f, 1, mix(0xFFFFFF, a * dim)); }
-        else if (row[i].sw == -1) vhText(row[i].value, X(rx), mid - 0.0115f, 0.0185f, mix(0x8FF3F7, a * dim), 2);
-        else { box(rx - 0.034f, mid - 0.013f, 0.034f, 0.026f, 0.006f, mix(0xFFFFFF, 0.16f * a * dim)); const char k[2] = {(char)g_kBoat, 0}; vhText(k, X(rx - 0.017f), mid - 0.0112f, 0.018f, mix(0xFFFFFF, a * dim), 1); }
+        else if (row[i].sw == -1) text(row[i].value, rx, mid - 0.0115f, 0.0185f, mix(0x8FF3F7, a * dim), 2);
+        else { box(rx - 0.034f, mid - 0.013f, 0.034f, 0.026f, 0.006f, mix(0xFFFFFF, 0.16f * a * dim)); const char k[2] = {(char)g_kBoat, 0}; text(k, rx - 0.017f, mid - 0.0112f, 0.018f, mix(0xFFFFFF, a * dim), 1); }
     }
     const float hy = y + head + n * rh + 0.010f; box(x + 0.010f, hy, w - 0.020f, help - 0.014f, 0.010f, mix(0x02141F, 0.42f * a)); char t[200]; snprintf(t, sizeof t, "%s", row[g_sel].help); char* two = strchr(t, '|'); if (two) *two++ = 0;
-    vhText(t, X(x + pad), hy + 0.013f, 0.0168f, mix(0xE6FBFF, a), 0); if (two) vhText(two, X(x + pad), hy + 0.038f, 0.0168f, mix(0xE6FBFF, a), 0);
-    snprintf(t, sizeof t, T("Mouse ou setas  ·  Ctrl+%c fecha", "Mouse or arrows  ·  Ctrl+%c closes"), g_kMenu); vhText(t, X(x + w / 2), y + h - 0.030f, 0.0145f, mix(0xA9ECF5, 0.85f * a), 1);
-    if (has && m.inside) { const float px = m.x * g_ar; shape(px - 0.001f, m.y - 0.0018f, 0.0275f, {0, 0, 0, 0.92f, 0.24f, 0.70f, 0.66f, 0.66f}, mix(0x02141F, a)); shape(px, m.y, 0.024f, {0, 0, 0, 0.92f, 0.24f, 0.70f, 0.66f, 0.66f}, mix(0xFFFFFF, a)); }
+    text(t, x + pad, hy + 0.013f, 0.0168f, mix(0xE6FBFF, a), 0); if (two) text(two, x + pad, hy + 0.038f, 0.0168f, mix(0xE6FBFF, a), 0);
+    snprintf(t, sizeof t, T("Mouse ou setas  ·  Ctrl+%c fecha", "Mouse or arrows  ·  Ctrl+%c closes"), g_kMenu); text(t, x + w / 2, y + h - 0.030f, 0.0145f, mix(0xA9ECF5, 0.85f * a), 1);
+    g_s = 1; g_ox = g_oy = 0; if (has && m.inside) { const float px = m.x * g_ar; shape(px - 0.001f, m.y - 0.0018f, 0.0275f, {0, 0, 0, 0.92f, 0.24f, 0.70f, 0.66f, 0.66f}, mix(0x02141F, a)); shape(px, m.y, 0.024f, {0, 0, 0, 0.92f, 0.24f, 0.70f, 0.66f, 0.66f}, mix(0xFFFFFF, a)); }
     if (!step) return 0;
     switch (g_sel) { case 0: g_on = !g_on; save("enabled", g_on); vhLog(g_on ? "[CalmSea] on" : "[CalmSea] off"); break; case 1: g_away = !g_away; save("move_animals", g_away); break; case 2: g_mission = !g_mission; save("move_mission_animals", g_mission); break;
-        case 3: g_mode = (g_mode + step + 3) % 3; save("mode", g_mode); break; case 4: { static const int v[3] = {0, 60, 150}; g_light = v[(lightStep() + step + 3) % 3]; save("light", g_light); break; } case 5: return 1; }
+        case 3: g_mode = (g_mode + step + 3) % 3; save("mode", g_mode); break; case 4: { static const int v[3] = {0, 60, 150}; g_light = v[(lightStep() + step + 3) % 3]; save("light", g_light); break; } case 5: return 1; case 6: g_pt = !g_pt; WritePrivateProfileStringA("calmsea", "language", g_pt ? "pt" : "en", g_ini); break; }
     return 0;
 }
 static void scriptMain() {
     char s[8]; auto key = [&](const char* n, const char* d) { GetPrivateProfileStringA("calmsea", n, d, s, sizeof s, g_ini); return isalnum((unsigned char)s[0]) ? toupper((unsigned char)s[0]) : (int)d[0]; };
     g_mode = std::clamp((int)GetPrivateProfileIntA("calmsea", "mode", 2, g_ini), 0, 2); g_light = std::clamp((int)GetPrivateProfileIntA("calmsea", "light", 0, g_ini), 0, 300); g_away = GetPrivateProfileIntA("calmsea", "move_animals", 1, g_ini) != 0; g_kBoat = key("boat_key", "B"); g_kMode = key("mode_key", "N"); g_kMenu = key("menu_key", "M"); g_mission = GetPrivateProfileIntA("calmsea", "move_mission_animals", 1, g_ini) != 0;
-    { char g[16]; GetPrivateProfileStringA("calmsea", "language", "auto", g, sizeof g, g_ini); g_pt = !_stricmp(g, "pt") || (_stricmp(g, "en") && PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE); }
+    { char g[16]; GetPrivateProfileStringA("calmsea", "language", "en", g, sizeof g, g_ini); g_pt = !_stricmp(g, "pt"); }
     g_on = GetPrivateProfileIntA("calmsea", "enabled", 1, g_ini) != 0;
     if (vhBase) G = (uint8_t*)vhBase();
     vhKeyOn(onKey); vhLog("[CalmSea] ready (1.0.0)"); ULONGLONG scan = 0, hint = 0, check = 0, tryAt = 0, wet = 0, left = 0; uint32_t f0 = 0; ULONGLONG told = 0, shut = 0; bool was = false; char b[200]; float fade = 0; ULONGLONG lastT = GetTickCount64(); const char* say = nullptr;
-    static const char* const nm[3] = {T("água normal", "normal water"), T("água clara", "clear water"), T("água de aquário", "aquarium water")};
     for (;;) {
         vhWait(0); const ULONGLONG now = GetTickCount64(); if (g_ok == 0 && now >= tryAt) tryAt = now + 1000, known();
+        const char* const nm[3] = {T("água normal", "normal water"), T("água clara", "clear water"), T("água de aquário", "aquarium water")};
         Ent p{}; if (run(0x0430B50DC8065BD9ull, {})[0] & 0xFFFFFFFF) { uint64_t* r = run(0x6471F11FF69D8A77ull, {}); p = {r[0], r[1]}; }
         const bool under = p.a && yes(0xAC66D0CB3FDB7965ull, p), in = under || (p.a && yes(0xED6A4B3D621CD89Cull, p)); g_in = in && g_on; int press = g_press.exchange(0);
         if (press == 4) { g_open = !g_open; press = 0; if (g_open) { RECT c; if (GetClientRect(GetForegroundWindow(), &c) && c.right > 200 && c.bottom > 200) g_ar = (float)c.right / c.bottom; vhLog("[CalmSea] menu open"); } else shut = now + 300; }
