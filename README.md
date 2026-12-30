@@ -4,7 +4,7 @@
 
 A small single-player mod for GTA VI, for people who are afraid of deep water.
 
-I wanted the dive missions, but the open sea made my heart race. So this mod takes away what scares: the murk, the animals, and the feeling of being stuck down there. With it I cleared three shipwrecks.
+I wanted the dive missions, but the open sea made my heart race. So this mod takes away what scares: the murk, the animals, and the feeling of being stuck down there. With an early version I cleared three shipwrecks.
 
 *[Português abaixo](#mar-calmo)*
 
@@ -45,9 +45,20 @@ A good first try: stand on your boat, wait a few seconds, dive in shallow water,
 
 To remove it, delete the two files. The mod writes nothing to your save.
 
+## Where it was tested
+
+One PC only, in story mode:
+
+| | |
+|---|---|
+| Game build | 1.0.2.1 |
+| Launcher | VIctory (AMD) v3.2.0 |
+| ViceHook | 0.16.0 |
+
+On another game build the water stays as the game made it, and the mod says so in `ViceHook.log`. It was not tested with NVIDIA or with other launchers. If you try it there, open an issue and say how it went, good or bad.
+
 ## Good to know
 
-- Tested on one PC: game build 1.0.2.1, VIctory (AMD), ViceHook 0.16.0. Reports from other setups are welcome.
 - Scenery stays. The kraken sculpture and the big skeletons are not animals, so the mod cannot move them.
 - After a lot of use, an area can stay empty for a while. Go 1 or 2 km away and come back.
 - If VISE or another mod already changes the water, the clear water may stay off. The rest still works. `ViceHook.log` says why, on the lines with `[CalmSea]`.
@@ -72,7 +83,7 @@ Free, single-player only, no game files inside. Not affiliated with or endorsed 
 
 Um mod pequeno pro modo história do GTA VI, pra quem tem medo de fundo do mar.
 
-Eu queria fazer as missões de mergulho, mas o mar aberto me deixava com o coração na boca. Então ele tira o que assusta: a água turva, os bichos e a sensação de ficar preso lá embaixo. Com ele eu limpei três naufrágios.
+Eu queria fazer as missões de mergulho, mas o mar aberto me deixava com o coração na boca. Então ele tira o que assusta: a água turva, os bichos e a sensação de ficar preso lá embaixo. Com uma das primeiras versões eu limpei três naufrágios.
 
 - **Água limpa:** dá pra enxergar longe, e ela clareia aos poucos, sem susto.
 - **Nenhum bicho perto:** tubarão, peixe e o resto, num raio de 140 m, vão pra 400 m dali. Vale até com você ainda no barco.
@@ -89,5 +100,7 @@ Eu queria fazer as missões de mergulho, mas o mar aberto me deixava com o cora�
 - Já travou? Desligue o mod e recomece do último checkpoint.
 
 Não testei todas as missões. Se alguma travar, abra uma issue com o nome dela.
+
+**Onde foi testado:** num PC só, no modo história, com o jogo na versão 1.0.2.1, VIctory (AMD) v3.2.0 e ViceHook 0.16.0. Em outra versão do jogo a água fica normal. Não testei com NVIDIA nem com outros launchers: se você testar, abra uma issue e conte como foi.
 
 **Bom saber:** cenário, como a escultura do kraken e as ossadas, continua lá.
