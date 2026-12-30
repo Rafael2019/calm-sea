@@ -16,6 +16,8 @@ I wanted the dive missions, but the open sea made my heart race. So this mod tak
 - **A menu** with everything in one place: `Ctrl` + `M`, mouse or arrow keys. Each option says what it does. English or Portuguese, with a switch at the top.
 - **On and off** whenever you like. Off means the game's own sea, untouched.
 
+![The menu, in English and in Portuguese](images/menu.png)
+
 ## Before a sea mission, read this
 
 **If a mission needs a fish, a shark or any other sea animal, it can get stuck while the mod is on.** By default the mod moves every animal away, the ones a mission needs too.
